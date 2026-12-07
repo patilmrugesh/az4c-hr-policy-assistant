@@ -18,12 +18,15 @@ ALIASES = {
     "wfh": "work from home",
     "ram": "memory",
     "lodging": "hotel",
+    "dropped": "drop",
+    "laptop": "laptop equipment",
 }
 
 
 def _terms(text: str) -> set[str]:
     text = text.lower()
     text = re.sub(r"\bhow\s+long\b", " ", text)
+    text = re.sub(r"\bdrop[\s-]+off\b", "drop", text)
 
     terms = set()
     for word in re.findall(r"[a-z0-9]+", text):
