@@ -113,5 +113,41 @@ repository link and the video link before the deadline.
 
 ## Your notes
 
-_Replace this with: how to run your assistant, what was hard and how you solved it, what you would improve with more
-time, and how you used AI tools._
+### Run the assistant
+
+From the project root, create a virtual environment and install the dependencies:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+Generate the handbook locally using the email address that received the AZ4C invitation. Then run the tests and launch the UI:
+
+```bash
+read -p "Invitation email: " invite_email
+python data/generate.py --me "$invite_email"
+python -m pytest -q
+python -m streamlit run app.py
+```
+
+The `read` command above is for Bash. In zsh on macOS, use `read "invite_email?Invitation email: "` for that line.
+
+Try “What is the hotel limit per night for grade G2 in India?” and expand section 6.2 to compare the answer with the G2 row. Then try “Can I bring my parrot to the induction programme?” to see how the assistant handles a question the handbook does not answer. The assistant runs locally without an API key.
+
+### What was difficult
+
+Finding the correct section was sometimes easier than finding the correct answer inside it. For example, a question about annual casual leave initially returned the paragraph about how many days someone could take at a stretch. Both paragraphs mentioned casual leave. Ignoring common words such as “get” helped the word “year” distinguish the annual allowance.
+
+Tables presented a different problem. A travel row contains both a daily allowance and a hotel limit. The parser keeps the column labels with each value so the reader can tell which amount answers the question.
+
+### Evaluation and limitations
+
+The first version passed 18 of my 20 evaluation questions. It referred two answerable questions to HR because the questions used “drop off” and “equipment,” while the handbook used “dropped” and “laptop.” After updating the vocabulary handling, all 20 passed. The same questions guided those changes, so the result measures performance on this development set.
+
+The assistant retrieves one passage per question. With more time, I would test two-part questions against independently written examples, check each part for supporting evidence, and return both facts with the first part’s section as required by the assignment.
+
+### AI use
+
+I used ChatGPT/Codex to draft the parser, search logic, tests, Streamlit UI, and documentation. I added the files to the project, ran the tests locally, and used the failure output with ChatGPT to diagnose and revise the matching logic. The evaluation results above come from those local test runs.
