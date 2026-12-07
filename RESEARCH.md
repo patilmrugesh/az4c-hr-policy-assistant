@@ -1,47 +1,32 @@
-# Research note (one page)
+# How the HR assistant finds an answer
 
-_Fill this in before and while you build. Short answers are fine. Say where you learned things (links, papers, docs)._
+## Splitting the handbook
 
-## 1. Chunking: how I split the handbook
+I split the handbook by numbered section so every answer has a citation. Within each section, I use one paragraph or one table row as a searchable passage. Each table row keeps its column labels. For example, a travel row can contain both a daily allowance and a hotel limit. Keeping those labels tells the reader which amount applies.
 
-| Option | How it works | Good for | Problem I found |
-| --- | --- | --- | --- |
-| By section heading | | | |
-| Fixed size (N words) with overlap | | | |
-| _another you tried_ | | | |
+Fixed-size chunks would be simpler, but a chunk boundary could separate a row from its headers. Overlapping chunks could recover some context at the cost of indexing the same text twice. The handbook already has consistent headings and tables, so I used that structure. The parser skips Appendix A because it contains superseded policies.
 
-**I chose:** ... **because:** ...
+## Choosing a search method
 
-## 2. Retrieval: how I find the right section
+I used weighted keyword search. A term that appears in few passages, such as a grade code, gets more weight than a common word like “employee.” A match in the section heading also gets a small bonus. This approach runs locally and makes it straightforward to inspect why a passage ranked first.
 
-| Option | How it works | Good for | Problem I found |
-| --- | --- | --- | --- |
-| Keyword (BM25) | | | |
-| Vector search (embeddings) | | | |
-| Hybrid | | | |
+I also considered vector search for paraphrases and hybrid search for combining semantic matches with exact terms. I did not benchmark either approach. My measured comparison was between two versions of the keyword search.
 
-**I chose:** ... **because:** ...
+## Deciding when to refer someone to HR
 
-## 3. Stopping made-up answers
+The assistant checks how much of the question’s weighted vocabulary appears in the best passage. If coverage is below 65%, it returns “Please ask HR” with no citation. Otherwise, it returns the handbook passage and its section, provided the passage fits the answer length limit.
 
-How does my assistant decide to say "Please ask HR"? How does it avoid old (superseded) policies and questions
-that try to trick it?
+The 65% cutoff is a heuristic. A question can mention a real policy and still ask something the policy does not cover. One test asks whether an employee can bring a parrot to induction. The handbook describes induction, but gives no answer about pets.
 
-...
+## Evaluation
 
-## 4. My test set and my accuracy
+The 20 cases in `tests/test_policy_questions.py` include 16 questions with handbook answers and four that should go to HR. For a supported question, the test checks the section number and a required phrase. For an unsupported question, it checks the referral and empty citation.
 
-My test set is in `...` (at least 20 questions: some the handbook doesn't cover, some phrased differently from the
-handbook, some with two parts).
+| Version | Supported questions | Correct HR referrals | Total |
+| --- | ---: | ---: | ---: |
+| Before the vocabulary changes | 14/16 | 4/4 | 18/20 |
+| After the vocabulary changes | 16/16 | 4/4 | 20/20 |
 
-| Measure | Result |
-| --- | --- |
-| Questions in my test set | |
-| Right fact | _x / n_ |
-| Right section | _x / n_ |
-| Not covered: said "ask HR" | _x / n_ |
-| Covered, but said "ask HR" by mistake | _x / n_ |
+Both initial misses were unnecessary referrals. One employee asked where to “drop off” old chargers, while the handbook said the chargers could be “dropped” at reception. Another asked what “equipment” they would collect during induction, while the handbook named the laptop. Normalizing those terms recovered both answers.
 
-**The questions it gets wrong, and why:** ...
-
-**What I would try next:** ...
+These are development-set results. I used the two failures to improve retrieval, so 20/20 measures performance on these known questions. A useful next evaluation would use independently written questions about policy exceptions and questions with two parts.
