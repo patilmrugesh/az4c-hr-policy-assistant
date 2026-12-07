@@ -22,9 +22,15 @@ ALIASES = {
 
 
 def _terms(text: str) -> set[str]:
+    text = text.lower()
+    text = re.sub(r"\bhow\s+long\b", " ", text)
+
     terms = set()
-    for word in re.findall(r"[a-z0-9]+", text.lower()):
+    for word in re.findall(r"[a-z0-9]+", text):
+        if word in {"get", "gets"}:
+            continue
         terms.update(ALIASES.get(word, word).split())
+
     return terms - STOP_WORDS
 
 
